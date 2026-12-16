@@ -11,5 +11,6 @@ data/audit
 .DS_Store
 coverage
 .stellar
+data/audit/
 playwright-report
 test-results
