@@ -1,9 +1,68 @@
+import { formatToken, picksFromMask } from "@scp/core";
+import { lazy, Suspense, useEffect, useState } from "react";
 import config from "../config";
-import type { ViewEntry, ViewPot } from "../services/chain";
+import type { ViewEntry, ViewLeg, ViewPot } from "../services/chain";
 import { formatUnix, shortAddress } from "../services/format";
-import { picksFromMask } from "@scp/core";
 import type { AuditLeg } from "../services/polymarket";
 import type { Seal } from "../services/seals";
+import { CountUp } from "./CountUp";
+import { phaseLabel, potFill } from "./phase";
+import { PotVessel } from "./PotVessel";
+import { SealStage } from "./SealStage";
+import { SharePreview } from "./SharePreview";
+import { StatusToasts } from "./StatusToasts";
+
+const ConfettiBurst = lazy(() => import("./ConfettiBurst"));
+
+const FLOW = ["Joining", "Revealing", "AwaitingReport", "Challenge", "Ready", "Finalized"] as const;
+
+function useMoment(pending: string, notice: string, error: string, label: string) {
+  const [phase, setPhase] = useState<"idle" | "run" | "done">("idle");
+  useEffect(() => {
+    if (pending === label) setPhase("run");
+  }, [label, pending]);
+  useEffect(() => {
+    if (phase !== "run" || pending) return;
+    if (error) {
+      setPhase("idle");
+      return;
+    }
+    if (!notice) return;
+    setPhase("done");
+    const timer = window.setTimeout(() => setPhase("idle"), 2200);
+    return () => window.clearTimeout(timer);
+  }, [error, notice, pending, phase]);
+  return phase;
+}
+
+function ticketWins(picks: boolean[], legs: ViewLeg[]): boolean {
+  let live = 0;
+  for (let index = 0; index < legs.length; index += 1) {
+    const outcome = legs[index]?.outcome;
+    if (outcome === "Void") continue;
+    if (outcome !== "Yes" && outcome !== "No") return false;
+    live += 1;
+    if (picks[index] !== (outcome === "Yes")) return false;
+  }
+  return live > 0;
+}
+
+function settlementCopy(pot: ViewPot): string | null {
+  if (pot.settlement === "Winners") {
+    const remainder =
+      pot.remainder === 0n
+        ? "Nothing is left over for the creator."
+        : `The creator receives the ${formatToken(pot.remainder, config.token.decimals)} ${config.token.code} remainder.`;
+    return `${pot.winnerCount} winning ${pot.winnerCount === 1 ? "slip" : "slips"} split the pot. Each share is ${formatToken(pot.share, config.token.decimals)} ${config.token.code}. ${remainder}`;
+  }
+  if (pot.settlement === "RefundRevealed") {
+    return "Nobody matched. Revealed slips can take their stake back. Forfeits go to the creator.";
+  }
+  if (pot.settlement === "RefundAll") {
+    return "Every deposit can be claimed back, including slips that never revealed.";
+  }
+  return null;
+}
 
 export function PotView(props: {
   pot: ViewPot;
@@ -36,128 +95,254 @@ export function PotView(props: {
 }) {
   const { pot } = props;
   const questions = new Map((props.audit ?? []).map((leg) => [leg.conditionId, leg.question]));
+  const sealMoment = useMoment(props.pending, props.notice, props.error, "Sealing slip");
+  const revealMoment = useMoment(props.pending, props.notice, props.error, "Revealing");
+  const [burstKey, setBurstKey] = useState("");
+  const personalWin = props.revealedPicks ? ticketWins(props.revealedPicks, pot.legs) && pot.settlement === "Winners" : false;
+  const total = (Number(pot.stakeLabel) || 0) * pot.entrants;
+  const flowIndex = FLOW.indexOf(pot.phase as (typeof FLOW)[number]);
+  const settled = settlementCopy(pot);
+
+  useEffect(() => {
+    if (props.notice.startsWith("Claimed") && pot.settlement === "Winners") setBurstKey(props.notice);
+  }, [pot.settlement, props.notice]);
+
+  const revealPicks = props.seal?.picks ?? props.revealedPicks ?? props.picks;
+
   return (
-    <article>
-      <h1>
-        {pot.id}. {pot.title}
-      </h1>
-      <p>
-        {pot.phase} · @{pot.handle || "anonymous"} · stake {pot.stakeLabel} {config.token.code} · {pot.entrants} slips
-      </p>
-      <p>
-        Creator {shortAddress(pot.creator)} · resolver {shortAddress(pot.resolver)}
-        {props.isResolver ? " (this account)" : ""}
-      </p>
-      <p>
-        Join {formatUnix(pot.joinDeadline)} · reveal {formatUnix(pot.revealDeadline)} · timeout {formatUnix(pot.resolveTimeout)}
-      </p>
-      {pot.settlement !== "None" ? (
-        <p>
-          Settlement {pot.settlement}. Winners {pot.winnerCount}. Share {pot.share.toString()} stroops. Remainder{" "}
-          {pot.remainder.toString()} stroops.
-        </p>
-      ) : null}
-      <h2>Legs</h2>
-      <ol>
-        {pot.legs.map((leg, index) => (
-          <li key={leg.conditionId}>
-            {questions.get(leg.conditionId) ?? leg.conditionId}
-            {" · "}
-            {leg.reported ? leg.outcome : "unreported"}
-            {leg.challenged ? (leg.acked ? " · challenged and reconfirmed" : " · challenged") : ""}
-            {props.canChallenge && leg.reported && !leg.challenged ? (
-              <button type="button" onClick={() => props.onChallenge(index)} disabled={Boolean(props.pending)}>
-                Challenge
-              </button>
-            ) : null}
-          </li>
-        ))}
+    <article className="pot-page">
+      <header className="pot-hero">
+        <div>
+          <p className="kicker">Pot {pot.id}</p>
+          <h1 className="display pot-title">{pot.title}</h1>
+          <div className="meta-row">
+            <span className={`phase-pill phase-${pot.phase.toLowerCase()}`}>{phaseLabel(pot.phase)}</span>
+            <span className="chip-stat">@{pot.handle || "anonymous"}</span>
+            <span className="chip-stat">
+              {pot.stakeLabel} {config.token.code} stake
+            </span>
+            <span className="chip-stat">
+              {pot.entrants} {pot.entrants === 1 ? "slip" : "slips"}
+            </span>
+          </div>
+          <p className="dim">
+            Creator {shortAddress(pot.creator)} · resolver {shortAddress(pot.resolver)}
+            {props.isResolver ? " (this account)" : ""}
+          </p>
+          {settled ? <p className={personalWin ? "callout callout-warn" : "callout"}>{personalWin ? `Your slip hit every live leg. ${settled}` : settled}</p> : null}
+        </div>
+        <PotVessel
+          size="md"
+          fill={potFill(pot.phase, pot.entrants)}
+          celebrate={pot.settlement === "Winners"}
+          amount={
+            <>
+              <CountUp value={total} /> {config.token.code}
+            </>
+          }
+          caption={pot.entrants ? "Escrowed from equal stakes." : "Waiting for the first slip."}
+          label={`${phaseLabel(pot.phase)}. Pot holds about ${total.toFixed(2)} ${config.token.code}.`}
+        />
+      </header>
+
+      <ol className="phase-rail" aria-label="Pot timeline">
+        {pot.phase === "Voided" || pot.phase === "Expired" ? (
+          <li className="is-now">{phaseLabel(pot.phase)}</li>
+        ) : (
+          FLOW.map((phase, index) => {
+            const state = flowIndex === index ? "is-now" : flowIndex > index ? "is-done" : "";
+            return (
+              <li key={phase} className={state}>
+                {phaseLabel(phase)}
+              </li>
+            );
+          })
+        )}
       </ol>
-      <h2>Slips</h2>
-      <ul>
-        {props.entries.map((entry) => (
-          <li key={entry.player}>
-            {shortAddress(entry.player)} · {entry.revealed ? `revealed ${picksFromMask(entry.picks ?? 0, pot.legs.length).map((yes) => (yes ? "Yes" : "No")).join("/")}` : `sealed ${entry.commitment.slice(0, 10)}…`}
-            {entry.claimed ? " · claimed" : ""}
-          </li>
-        ))}
-      </ul>
-      {props.canJoin ? (
-        <section>
-          <h2>Seal a slip</h2>
-          {pot.legs.map((leg, index) => (
-            <p key={leg.conditionId}>
-              {questions.get(leg.conditionId) ?? `Leg ${index + 1}`}{" "}
-              <button type="button" onClick={() => props.onPick(index, true)} disabled={props.picks[index] === true}>
-                Yes
-              </button>
-              <button type="button" onClick={() => props.onPick(index, false)} disabled={props.picks[index] === false}>
-                No
-              </button>
-            </p>
+
+      <div className="pot-layout">
+        <section className="panel" aria-labelledby="legs-heading">
+          <h2 id="legs-heading">Legs</h2>
+          <div className="leg-list">
+            {pot.legs.map((leg, index) => {
+              const question = questions.get(leg.conditionId) ?? leg.conditionId;
+              const note = !leg.reported ? "Unreported" : leg.outcome;
+              const challenge = leg.challenged ? (leg.acked ? "Challenged and reconfirmed" : "Challenged") : "";
+              return (
+                <article key={leg.conditionId} className="leg-card">
+                  <h3>
+                    {index + 1}. {question}
+                  </h3>
+                  <p className="dim">
+                    {note}
+                    {challenge ? ` · ${challenge}` : ""}
+                  </p>
+                  {props.canChallenge && leg.reported && !leg.challenged ? (
+                    <button type="button" className="btn btn-ghost" onClick={() => props.onChallenge(index)} disabled={Boolean(props.pending)}>
+                      Challenge this leg
+                    </button>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+        <section className="panel">
+          <h2>Deadlines</h2>
+          <p>Join {formatUnix(pot.joinDeadline)}</p>
+          <p>Reveal {formatUnix(pot.revealDeadline)}</p>
+          <p>Timeout {formatUnix(pot.resolveTimeout)}</p>
+          <p className="fine">An unrevealed slip forfeits its stake into the pot. That is what keeps the seal from being a free option.</p>
+        </section>
+      </div>
+
+      <section className="panel" aria-labelledby="slips-heading">
+        <h2 id="slips-heading">Slips</h2>
+        {props.entries.length === 0 ? <p className="empty">No one has sealed a slip yet.</p> : null}
+        <div className="slip-list">
+          {props.entries.map((entry) => (
+            <div key={entry.player} className="slip">
+              <strong>{shortAddress(entry.player)}</strong>
+              <span>
+                {entry.revealed
+                  ? picksFromMask(entry.picks ?? 0, pot.legs.length)
+                      .map((yes) => (yes ? "Yes" : "No"))
+                      .join(" / ")
+                  : `Sealed ${entry.commitment.slice(0, 10)}…`}
+                {entry.claimed ? " · claimed" : ""}
+              </span>
+            </div>
           ))}
-          <button type="button" onClick={props.onJoin} disabled={Boolean(props.pending)}>
-            Deposit {pot.stakeLabel} {config.token.code} and seal
-          </button>
+        </div>
+      </section>
+
+      {props.canJoin ? (
+        <section className="panel" aria-labelledby="join-heading">
+          <h2 id="join-heading">Seal a slip</h2>
+          <p className="dim">Pick Yes or No on every leg. The deposit and the hash go on-chain. The picks stay in this browser.</p>
+          <div className="leg-picker">
+            {pot.legs.map((leg, index) => {
+              const yes = props.picks[index] === true;
+              const no = props.picks[index] === false;
+              return (
+                <fieldset key={leg.conditionId} className="leg-card">
+                  <legend>{questions.get(leg.conditionId) ?? `Leg ${index + 1}`}</legend>
+                  <div className="yn">
+                    <button type="button" className={yes ? "is-yes" : ""} aria-pressed={yes} disabled={yes} onClick={() => props.onPick(index, true)}>
+                      Yes
+                    </button>
+                    <button type="button" className={no ? "is-no" : ""} aria-pressed={no} disabled={no} onClick={() => props.onPick(index, false)}>
+                      No
+                    </button>
+                  </div>
+                </fieldset>
+              );
+            })}
+          </div>
+          <div className="action-row">
+            <button type="button" className="btn btn-wax" onClick={props.onJoin} disabled={Boolean(props.pending)}>
+              Deposit {pot.stakeLabel} {config.token.code} and seal
+            </button>
+          </div>
         </section>
       ) : null}
+
       {props.canReveal ? (
-        <section>
-          <h2>Reveal</h2>
-          {props.seal ? <p>This browser still has the salt for {props.seal.picks.map((yes) => (yes ? "Yes" : "No")).join("/")}. The public card does not.</p> : <p>Paste the salt hex if this browser does not have the seal.</p>}
-          <label>
+        <section className="panel" aria-labelledby="reveal-heading">
+          <h2 id="reveal-heading">Open the envelope</h2>
+          {props.seal ? (
+            <p>This browser still has the salt for {props.seal.picks.map((yes) => (yes ? "Yes" : "No")).join(" / ")}. The public card does not.</p>
+          ) : (
+            <p>Paste the salt hex if this browser does not have the seal.</p>
+          )}
+          <label className="field">
             Salt hex
-            <input value={props.saltHex} onChange={(event) => props.onSalt(event.target.value)} />
+            <input className="mono-input" value={props.saltHex} spellCheck={false} autoComplete="off" onChange={(event) => props.onSalt(event.target.value)} />
           </label>
-          <button type="button" onClick={props.onReveal} disabled={Boolean(props.pending)}>
+          <button type="button" className="btn btn-mint" onClick={props.onReveal} disabled={Boolean(props.pending)}>
             Reveal
           </button>
         </section>
       ) : null}
-      {props.revealedPicks ? <p>Your revealed picks: {props.revealedPicks.map((yes) => (yes ? "Yes" : "No")).join("/")}</p> : null}
-      <p>
-        {props.canSettle ? (
-          <button type="button" onClick={props.onSettle} disabled={Boolean(props.pending)}>
-            Post Polymarket outcomes
-          </button>
-        ) : null}
-        {props.canFinalize ? (
-          <button type="button" onClick={props.onFinalize} disabled={Boolean(props.pending)}>
-            Finalize
-          </button>
-        ) : null}
-        {props.canVoid ? (
-          <button type="button" onClick={props.onVoid} disabled={Boolean(props.pending)}>
-            Void and refund
-          </button>
-        ) : null}
-        {props.canClaim ? (
-          <button type="button" onClick={props.onClaim} disabled={Boolean(props.pending)}>
-            Claim
-          </button>
-        ) : null}
-      </p>
-      <p>
-        <a href={`/share/${pot.id}`}>Share page</a>
-        {" · "}
-        <a href={`/api/og/${pot.id}.png`}>Share card PNG</a>
-      </p>
-      <h2>Resolution audit</h2>
-      {props.audit ? (
-        <ul>
-          {props.audit.map((leg) => (
-            <li key={leg.conditionId}>
-              {leg.question ?? leg.conditionId}: on-chain {leg.onChainOutcome}, live {leg.live.decision}. {leg.live.reason} Hash{" "}
-              {leg.hashMatches ? "matches" : leg.onChainAuditHash ? "does not match the live sources" : "not posted"}.
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>Audit loads from the resolver. Start it with the demo command if this stays empty.</p>
-      )}
-      {props.pending ? <p>{props.pending}</p> : null}
-      {props.notice ? <p>{props.notice}</p> : null}
-      {props.error ? <p role="alert">{props.error}</p> : null}
+
+      {props.revealedPicks ? (
+        <p className="callout">Your revealed picks: {props.revealedPicks.map((yes) => (yes ? "Yes" : "No")).join(" / ")}</p>
+      ) : null}
+
+      {props.canSettle || props.canFinalize || props.canVoid || props.canClaim ? (
+        <section className="panel" aria-label="Settlement actions">
+          <h2>Your move</h2>
+          <div className="action-row">
+            {props.canSettle ? (
+              <button type="button" className="btn btn-gold" onClick={props.onSettle} disabled={Boolean(props.pending)}>
+                Post Polymarket outcomes
+              </button>
+            ) : null}
+            {props.canFinalize ? (
+              <button type="button" className="btn btn-wax" onClick={props.onFinalize} disabled={Boolean(props.pending)}>
+                Finalize
+              </button>
+            ) : null}
+            {props.canVoid ? (
+              <button type="button" className="btn btn-ghost" onClick={props.onVoid} disabled={Boolean(props.pending)}>
+                Void and refund
+              </button>
+            ) : null}
+            {props.canClaim ? (
+              <button type="button" className="btn btn-mint" onClick={props.onClaim} disabled={Boolean(props.pending)}>
+                Claim
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      <SharePreview
+        potId={pot.id}
+        title={pot.title}
+        handle={pot.handle}
+        stakeLabel={pot.stakeLabel}
+        asset={config.token.code}
+        entrants={pot.entrants}
+        phase={pot.phase}
+        legs={pot.legs.map((leg) => ({ conditionId: leg.conditionId, question: questions.get(leg.conditionId) }))}
+      />
+
+      <section className="panel audit" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Resolution audit</h2>
+        {props.audit ? (
+          props.audit.map((leg) => (
+            <details key={leg.conditionId} open={leg.index === 0}>
+              <summary>{leg.question ?? leg.conditionId}</summary>
+              <p>
+                On-chain {leg.onChainOutcome}. Live {leg.live.decision}. {leg.live.reason} Hash{" "}
+                {leg.hashMatches ? "matches the two sources." : leg.onChainAuditHash ? "does not match the live sources." : "is not posted yet."}
+              </p>
+            </details>
+          ))
+        ) : (
+          <p>Audit loads from the resolver. Start it with the demo command if this stays empty.</p>
+        )}
+      </section>
+
+      {sealMoment !== "idle" ? (
+        <div className="ceremony-dock" role="status">
+          <SealStage mode={sealMoment === "run" ? "sealing" : "sealed"} picks={props.picks} />
+          <p>{sealMoment === "run" ? "Folding the slip. Soroban is keeping the hash." : "Sealed. Only the hash is on-chain."}</p>
+        </div>
+      ) : null}
+      {revealMoment !== "idle" ? (
+        <div className="ceremony-dock" role="status">
+          <SealStage mode={revealMoment === "done" ? "open" : "sealed"} picks={revealPicks} />
+          <p>{revealMoment === "done" ? "The ticket is public now." : "Breaking the wax."}</p>
+        </div>
+      ) : null}
+      {burstKey ? (
+        <Suspense fallback={null}>
+          <ConfettiBurst key={burstKey} />
+        </Suspense>
+      ) : null}
+      <StatusToasts pending={props.pending} notice={props.notice} error={props.error} />
     </article>
   );
 }

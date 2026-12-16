@@ -65,6 +65,26 @@ npm run demo
 
 Open http://localhost:5173. That one command starts the resolver on port 8787 and the web app on port 5173. The app proxies `/api` and `/share` to the resolver.
 
+## The interface
+
+The app is dark and warm: ink, wax orange, marigold, and mint, with Fraunces headlines. The landing page scrolls through the five beats of a sealed combo. On a wide screen the escrow pot stays pinned and fills as the steps change. On a phone, and whenever the visitor prefers reduced motion, those steps stack instead of pinning.
+
+![Landing hero](docs/design/landing.png)
+
+![Pinned walkthrough](docs/design/story.png)
+
+![Practice seal](docs/design/seal.png)
+
+Stamp the seal on that page is a practice animation. It does not send a transaction. A real join plays the same envelope, then a toast links the Soroban transaction on Stellar Expert. A winning claim throws a short burst. The creator page keeps a live ticket next to the market search, and each pot has an X card preview that lists the questions and never the picks.
+
+![Creator challenge](docs/design/create.png)
+
+![Settled pot](docs/design/pot.png)
+
+![Phone](docs/design/phone.png)
+
+![Phone pot](docs/design/pot-phone.png)
+
 Use **Demo slip A** and **Demo slip B** if you do not have a wallet. Each is a testnet key kept in this browser. **Friendbot** funds XLM. **USDC trustline and swap** opens a trustline to Circle's testnet issuer and buys about 8 USDC with XLM on the testnet DEX. You can also connect Varial (formerly Freighter) and the other wallets in Stellar Wallets Kit.
 
 The recorded pot is linked from the home page. To play a new one, search Polymarket, pick two to four Yes/No markets, and use the quick window. If the resolver of that pot is your connected account, **Post Polymarket outcomes** signs the reports in the browser. The server key in `.env` only posts for pots whose resolver is that key.
@@ -135,7 +155,7 @@ Polymarket is the source of the questions. It is not a sealed combo, and the sta
 - Losing the salt, or the browser that stored it, forfeits the stake. Download is not built into the minimal UI; the salt is in `localStorage` under `scp.seal.<pot>.<address>`.
 - The platform resolver is one key. A dishonest resolver who answers challenges can settle a lie. Silence is what the contract can punish.
 - Pots 1 and 2 on the deployed contract are empty.
-- The web UI is functional and deliberately plain. Presentation is isolated in `apps/web/src/components` and `styles.css` so a design pass can restyle it without touching hooks. See [AGENTS.md](AGENTS.md).
+- Presentation lives in `apps/web/src/components` and `styles.css`. Hooks and services still own wallet, contract, and Polymarket calls. See the design notes in [AGENTS.md](AGENTS.md).
 - Share-card PNGs are rendered by the resolver. They list the questions and say the picks are sealed. They never include picks or salts.
 
 ## Deploy on Vercel

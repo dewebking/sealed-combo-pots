@@ -291,11 +291,18 @@ export async function readBalances(address: string): Promise<Balances> {
   }
 }
 
-export async function friendbot(address: string): Promise<void> {
+export async function friendbot(address: string): Promise<string> {
   const response = await fetch(`${config.friendbotUrl}?addr=${encodeURIComponent(address)}`);
+  const text = await response.text();
   if (!response.ok) {
-    const text = await response.text();
     if (!/already|exists/i.test(text)) throw new Error(text.slice(0, 180) || "Friendbot failed");
+    return "";
+  }
+  try {
+    const body = JSON.parse(text) as { hash?: string };
+    return typeof body.hash === "string" ? body.hash : "";
+  } catch {
+    return "";
   }
 }
 
@@ -330,5 +337,5 @@ export async function openUsdc(session: SessionSigner): Promise<string> {
       destAmount: "8",
     }),
   ]);
-  return `${trust.slice(0, 8)}… then ${swap.slice(0, 8)}…`;
+  return `USDC trustline ${trust} and swap ${swap}`;
 }

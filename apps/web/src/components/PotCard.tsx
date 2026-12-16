@@ -2,19 +2,21 @@ import { Link } from "react-router-dom";
 import config from "../config";
 import type { ViewPot } from "../services/chain";
 import { shortAddress } from "../services/format";
+import { phaseLabel } from "./phase";
 
 export function PotCard({ pot }: { pot: ViewPot }) {
+  const tone = pot.phase.toLowerCase();
   return (
-    <article>
+    <Link className="pot-card" to={`/pot/${pot.id}`}>
+      <span className={`phase-pill phase-${tone}`}>{phaseLabel(pot.phase)}</span>
       <h2>
-        <Link to={`/pot/${pot.id}`}>
-          {pot.id}. {pot.title}
-        </Link>
+        {pot.id}. {pot.title}
       </h2>
       <p>
-        {pot.phase} · @{pot.handle || "anonymous"} · {pot.stakeLabel} {config.token.code} · {pot.entrants} slips ·{" "}
-        {pot.legs.length} legs · resolver {shortAddress(pot.resolver)}
+        @{pot.handle || "anonymous"} · {pot.stakeLabel} {config.token.code} · {pot.entrants} {pot.entrants === 1 ? "slip" : "slips"} ·{" "}
+        {pot.legs.length} legs
       </p>
-    </article>
+      <p>Resolver {shortAddress(pot.resolver)}</p>
+    </Link>
   );
 }

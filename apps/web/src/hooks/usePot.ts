@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { bytesToHex, commitmentHash, hexToBytes, picksFromMask, randomSalt } from "@scp/core";
+import { bytesToHex, commitmentHash, formatToken, hexToBytes, picksFromMask, randomSalt } from "@scp/core";
 import {
   challengeLeg,
   claimPot,
@@ -14,8 +14,16 @@ import {
   type ViewPot,
 } from "../services/chain";
 import { askResolver, fetchAudit, fetchPreview, type AuditLeg } from "../services/polymarket";
+import config from "../config";
 import { loadSeal, saveSeal } from "../services/seals";
 import { useWallet } from "./useWallet";
+
+function describeTx(result: string): string {
+  if (/^[a-f0-9]{64}$/i.test(result)) return `Confirmed ${result}`;
+  if (result === "resolver") return "The resolver posted the Polymarket outcomes.";
+  if (result === "no-change") return "Those legs were already posted.";
+  return result || "Done";
+}
 
 export function usePot(potId: number) {
   const wallet = useWallet();
@@ -68,7 +76,7 @@ export function usePot(potId: number) {
     setNotice("");
     try {
       const hash = await action();
-      setNotice(hash ? `Confirmed ${hash}` : "Done");
+      setNotice(describeTx(hash));
       await reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Transaction failed");
@@ -144,8 +152,7 @@ export function usePot(potId: number) {
     claim: () =>
       run("Claiming", async () => {
         const claimed = await claimPot(wallet.session!, view!.id);
-        setNotice(`Claimed ${claimed.amount.toString()} stroops in ${claimed.hash}`);
-        return claimed.hash;
+        return `Claimed ${formatToken(claimed.amount, config.token.decimals)} ${config.token.code} in ${claimed.hash}`;
       }),
   };
 }

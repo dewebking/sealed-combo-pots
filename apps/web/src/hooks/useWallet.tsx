@@ -15,6 +15,7 @@ interface WalletContextValue {
   balances: Balances | null;
   busy: string;
   error: string;
+  notice: string;
   connectDemo: (slot: DemoSlot) => void;
   connectWallet: () => Promise<void>;
   disconnect: () => void;
@@ -39,6 +40,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [balances, setBalances] = useState<Balances | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
     if (!session) {
@@ -54,12 +56,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const connectDemo = useCallback((slot: DemoSlot) => {
     setError("");
+    setNotice("");
     const keypair = loadDemo(slot);
     setSession({ mode: "demo", slot, address: keypair.publicKey(), keypair, ...demoSigner(keypair) });
   }, []);
 
   const connectWallet = useCallback(async () => {
     setError("");
+    setNotice("");
     setBusy("Opening wallets");
     try {
       const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
@@ -92,8 +96,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     setBusy("Asking Friendbot");
     setError("");
+    setNotice("");
     try {
-      await friendbot(session.address);
+      const hash = await friendbot(session.address);
+      setNotice(hash ? `Friendbot funded this account. ${hash}` : "This account can already pay testnet fees.");
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Friendbot failed");
@@ -106,8 +112,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     setBusy("USDC trustline and swap");
     setError("");
+    setNotice("");
     try {
-      await openUsdc(session);
+      setNotice(await openUsdc(session));
       await refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "USDC swap failed");
@@ -122,17 +129,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       balances,
       busy,
       error,
+      notice,
       connectDemo,
       connectWallet,
       disconnect: () => {
         setSession(null);
         setBalances(null);
+        setNotice("");
+        setError("");
       },
       fund,
       buyUsdc,
       refresh,
     }),
-    [balances, busy, buyUsdc, connectDemo, connectWallet, error, fund, refresh, session],
+    [balances, busy, buyUsdc, connectDemo, connectWallet, error, fund, notice, refresh, session],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
