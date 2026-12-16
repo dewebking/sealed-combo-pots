@@ -1,0 +1,48 @@
+{
+  "potId": 3,
+  "note": "The two Polymarket legs were already resolved before this pot. The commit-reveal flow still ran on testnet; anyone could have looked up the answers. A live pot should close joins before the markets end.",
+  "legs": [
+    {
+      "index": 0,
+      "decision": "yes",
+      "hash": "b99cd93fd7c2cb88ba06e90f25583ad6c702512ea0e01d8146b7150f611d7e19",
+      "audit": {
+        "gamma": {
+          "conditionId": "0xdd22472e552920b8438158ea7238bfadfa4f736aa4cee91a6b86c39ead110917",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"1\", \"0\"]",
+          "umaResolutionStatus": "resolved",
+          "closed": true
+        },
+        "resolution": {
+          "status": "resolved",
+          "price": "1000000000000000000",
+          "was_disputed": false,
+          "transaction_hash": "0xe687e360f4f6fc94a79e2dc9cf27e4db9bee101a07d4bd612a3c292200fbb8e4"
+        }
+      },
+      "tx": "cebfe82d3bb93d4ad166bda4faaf8f77aaa0ad53ecbcfa151cca5bc9abafcf13"
+    },
+    {
+      "index": 1,
+      "decision": "no",
+      "hash": "cae7c501bd3e1bde80dbf79372175c8dec2de5d2ce65ee1d7292a0e333b2aa59",
+      "audit": {
+        "gamma": {
+          "conditionId": "0xc6485bb7ea46d7bb89beb9c91e7572ecfc72a6273789496f78bc5e989e4d1638",
+          "outcomes": "[\"Yes\", \"No\"]",
+          "outcomePrices": "[\"0\", \"1\"]",
+          "umaResolutionStatus": "resolved",
+          "closed": true
+        },
+        "resolution": {
+          "status": "resolved",
+          "price": "0",
+          "was_disputed": false,
+          "transaction_hash": "0x591602d275f69951f9d19c7ab94392fe138606c94d70952d102ce34d7468bcf7"
+        }
+      },
+      "tx": "4417655dcfba3726c91203f318a43e94571ead44622c0db638e9f95d9383fa1c"
+    }
+  ]
+}

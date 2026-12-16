@@ -1,0 +1,21 @@
+{
+  "name": "sealed-combo-pots",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "demo": "concurrently -k -n resolver,web -c red,yellow \"tsx apps/resolver/src/main.ts\" \"npm run dev -w @scp/web\"",
+    "test": "npm run test -w @scp/core",
+    "test:contract": "cargo test -p sealed-combo-pots",
+    "build": "npm run build -w @scp/web",
+    "demo:testnet": "tsx scripts/testnet-demo.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

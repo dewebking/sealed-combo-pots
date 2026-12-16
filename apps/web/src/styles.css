@@ -1,0 +1,41 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+#root {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  margin: 0.2rem 0.35rem 0.2rem 0;
+}
+
+label,
+section,
+article {
+  display: block;
+  margin: 0.75rem 0;
+}
+
+input[type="text"],
+input:not([type]) {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  button {
+    min-height: 2.5rem;
+  }
+}
