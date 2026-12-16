@@ -44,7 +44,7 @@ Hooks (`apps/web/src/hooks/`):
 
 Components (`apps/web/src/components/`) are props in, events out: `WalletBar`, `PotCard`, `VerifyLinks`, `MarketSearch`, `CreatePotForm`, `PotView`. Pages in `apps/web/src/pages/` only connect a hook to those components.
 
-`config.ts` reads `config/testnet.json`. That file is public.
+`config.ts` reads `VITE_NETWORK` (`testnet` by default, or `mainnet`) from `packages/core` and, on testnet, the public contract id in `config/testnet.json`. The resolver uses the same table via `NETWORK`. Mainnet USDC SAC and contract id stay empty until an audited deploy. The app is mainnet-ready after that audit.
 
 ## Resolver
 

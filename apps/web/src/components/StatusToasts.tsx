@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import config from "../config";
 
 function linkHashes(text: string) {
   const parts = text.split(/([a-f0-9]{64})/gi);
   return parts.map((part, index) =>
     /^[a-f0-9]{64}$/i.test(part) ? (
-      <a key={index} href={`https://stellar.expert/explorer/testnet/tx/${part}`} target="_blank" rel="noreferrer">
+      <a key={index} href={config.txUrl(part)} target="_blank" rel="noreferrer">
         {part.slice(0, 8)}…{part.slice(-4)}
         <span className="sr-only"> on Stellar Expert</span>
       </a>

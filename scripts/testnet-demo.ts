@@ -8,7 +8,6 @@ import {
   BASE_FEE,
   Horizon,
   Keypair,
-  Networks,
   Operation,
   TransactionBuilder,
   xdr,
@@ -17,8 +16,10 @@ import { KeypairSigner } from "@stellar/stellar-sdk/contract";
 import { Client, type Outcome } from "@scp/bindings";
 import {
   DEMO_MARKETS,
+  NETWORKS,
   USDC_ISSUER,
   USDC_SAC,
+  parseNetwork,
   agree,
   auditHash,
   commitmentHash,
@@ -30,8 +31,12 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configDir = resolve(root, ".stellar");
-const horizonUrl = "https://horizon-testnet.stellar.org";
-const rpcUrl = "https://soroban-testnet.stellar.org";
+if (parseNetwork(process.env.NETWORK) !== "testnet") {
+  throw new Error("scripts/testnet-demo.ts only runs when NETWORK is testnet (the default).");
+}
+const horizonUrl = NETWORKS.testnet.horizonUrl;
+const rpcUrl = NETWORKS.testnet.rpcUrl;
+const passphrase = NETWORKS.testnet.passphrase;
 const usdc = new Asset("USDC", USDC_ISSUER);
 const horizon = new Horizon.Server(horizonUrl);
 const fee = { fee: "10000000", timeoutInSeconds: 180 };
@@ -92,7 +97,7 @@ function identity(name: string): Identity {
 }
 
 async function friendbot(address: string): Promise<void> {
-  const response = await fetch(`https://friendbot.stellar.org?addr=${encodeURIComponent(address)}`);
+  const response = await fetch(`${NETWORKS.testnet.friendbotUrl}?addr=${encodeURIComponent(address)}`);
   const text = await response.text();
   if (!response.ok && !/already|exists/i.test(text)) {
     throw new Error(`Friendbot ${address}: ${text.slice(0, 240)}`);
@@ -119,7 +124,7 @@ async function waitUntil(target: number, label: string): Promise<void> {
 
 async function classic(source: Keypair, operations: xdr.Operation[]): Promise<string> {
   const account = await horizon.loadAccount(source.publicKey());
-  const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET }).setTimeout(180);
+  const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: passphrase }).setTimeout(180);
   operations.forEach((operation) => builder.addOperation(operation));
   const tx = builder.build();
   tx.sign(source);
@@ -154,11 +159,11 @@ function outcome(decision: "yes" | "no" | "void"): Outcome {
 }
 
 function clientFor(contractId: string, signer: Keypair): Client {
-  const wrapped = new KeypairSigner(signer, Networks.TESTNET);
+  const wrapped = new KeypairSigner(signer, passphrase);
   return new Client({
     contractId,
     rpcUrl,
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: passphrase,
     publicKey: signer.publicKey(),
     signTransaction: wrapped,
     signAuthEntry: wrapped,
@@ -287,8 +292,8 @@ async function main(): Promise<void> {
     network: "testnet",
     rpcUrl,
     horizonUrl,
-    friendbotUrl: "https://friendbot.stellar.org",
-    networkPassphrase: Networks.TESTNET,
+    friendbotUrl: NETWORKS.testnet.friendbotUrl ?? "",
+    networkPassphrase: passphrase,
     contractId,
     wasmHash: existing?.wasmHash ?? "",
     token: { code: "USDC", issuer: USDC_ISSUER, sac: USDC_SAC, decimals: 7 },

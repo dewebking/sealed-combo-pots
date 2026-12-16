@@ -73,10 +73,10 @@ export function CreatePotForm(props: {
         </label>
         <div className="segmented" role="group" aria-label="Window length">
           <button type="button" className="btn btn-ghost" onClick={() => props.onPreset("quick")} aria-pressed={props.preset === "quick"}>
-            Quick demo window
+            Testnet sprint
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => props.onPreset("day")} aria-pressed={props.preset === "day"}>
-            Longer window
+            Standard window
           </button>
         </div>
         <p className="dim">
@@ -111,7 +111,7 @@ export function CreatePotForm(props: {
         ) : null}
         {props.schedule.problem ? <p className="callout callout-bad">{props.schedule.problem}</p> : null}
         {props.error ? <p className="callout callout-bad">{props.error}</p> : null}
-        <button type="button" className="btn btn-wax" onClick={props.onSubmit} disabled={props.busy}>
+        <button type="button" className="btn btn-wax" data-testid="create-pot" onClick={props.onSubmit} disabled={props.busy}>
           {props.busy ? "Creating…" : "Create pot"}
         </button>
       </div>

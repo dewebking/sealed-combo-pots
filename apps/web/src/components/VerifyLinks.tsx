@@ -16,7 +16,7 @@ export function VerifyLinks() {
       <p className="dim">Every hash below is on Stellar testnet. The recorded markets were already resolved when the demo pot was played.</p>
       <div className="ledger-grid">
         {config.contractId ? (
-          <a href={`https://stellar.expert/explorer/testnet/contract/${config.contractId}`}>
+          <a href={config.contractUrl(config.contractId)}>
             <strong>Contract</strong>
             <span>
               {config.contractId.slice(0, 6)}…{config.contractId.slice(-6)}
@@ -24,7 +24,7 @@ export function VerifyLinks() {
           </a>
         ) : null}
         {entries.map(([name, hash]) => (
-          <a key={name} href={`https://stellar.expert/explorer/testnet/tx/${hash}`}>
+          <a key={name} href={config.txUrl(hash)}>
             <strong>{label(name)}</strong>
             <span>
               {hash.slice(0, 8)}…{hash.slice(-4)}

@@ -1,96 +1,129 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import config from "../config";
+import type { FundStep, DemoSlot, Session } from "../hooks/useWallet";
 import type { Balances } from "../services/chain";
 import { shortAddress, trimAmount } from "../services/format";
-import type { DemoSlot, Session } from "../hooks/useWallet";
 import { Mark } from "./Mark";
 
 export function WalletBar(props: {
   session: Session | null;
   balances: Balances | null;
   busy: string;
-  error: string;
+  fundSteps: FundStep[];
   onDemo: (slot: DemoSlot) => void;
   onWallet: () => void;
   onDisconnect: () => void;
-  onFund: () => void;
-  onUsdc: () => void;
+  onCopy: () => void;
+  onGetFunds: () => void;
 }) {
   const { session, balances } = props;
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = bar.current;
     if (!node) return;
-    const apply = () => document.documentElement.style.setProperty("--header", `${node.offsetHeight}px`);
+    const apply = () => document.documentElement.style.setProperty("--header", `${Math.min(node.offsetHeight, 220)}px`);
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
-  const funded = balances?.funded ? `${trimAmount(balances.xlm)} XLM` : "XLM not funded";
-  const usdc = balances?.usdc == null ? `No ${config.token.code} trustline` : `${trimAmount(balances.usdc)} ${config.token.code}`;
+  }, [session, menu, props.fundSteps.length]);
+
+  const xlm = balances?.funded ? `${trimAmount(balances.xlm)} XLM` : "0 XLM";
+  const usdc = balances?.usdc == null ? `0 ${config.token.code}` : `${trimAmount(balances.usdc)} ${config.token.code}`;
 
   return (
     <header className="topbar" ref={bar}>
       <div className="wrap topbar-inner">
         <NavLink className="brand" to="/" end>
           <Mark />
-          <span>
-            Sealed Combo Pots
-            <small>Stellar {config.network}</small>
-          </span>
+          <span>Sealed Combo Pots</span>
+          <span className="net-pill">{config.label}</span>
         </NavLink>
         <nav className="nav-links" aria-label="Primary">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}>
             Pots
+          </NavLink>
+          <NavLink to="/me" className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}>
+            My pots
           </NavLink>
           <NavLink to="/create" className={({ isActive }) => (isActive ? "nav-link is-active" : "nav-link")}>
             New challenge
           </NavLink>
         </nav>
         <div className="wallet-cluster">
-          <button type="button" className="btn btn-gold" onClick={() => props.onDemo("a")} disabled={session?.slot === "a"} aria-pressed={session?.slot === "a"}>
-            Demo slip A
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => props.onDemo("b")} disabled={session?.slot === "b"} aria-pressed={session?.slot === "b"}>
-            Demo slip B
-          </button>
-          {session ? null : (
-            <button type="button" className="btn btn-ghost" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-              {open ? "Hide wallets" : "Other wallets"}
-            </button>
+          {session ? (
+            <div className="account">
+              <button type="button" className="account-chip" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
+                <span className="live-dot" aria-hidden="true" />
+                <span>{session.mode === "demo" ? `Slip ${session.slot?.toUpperCase()}` : "Wallet"}</span>
+                <span className="mono">{shortAddress(session.address)}</span>
+                <span>{xlm}</span>
+                <span>{usdc}</span>
+              </button>
+              {menu ? (
+                <div className="account-menu" role="menu">
+                  <button type="button" className="btn btn-ghost" onClick={props.onCopy}>
+                    Copy address
+                  </button>
+                  {config.isTestnet ? (
+                    <button type="button" className="btn btn-mint" data-testid="get-funds" onClick={props.onGetFunds} disabled={Boolean(props.busy)}>
+                      {props.busy.startsWith("Getting") ? "Getting test funds…" : "Get test funds"}
+                    </button>
+                  ) : null}
+                  <button type="button" className="btn btn-ghost" data-testid="disconnect" onClick={props.onDisconnect}>
+                    Disconnect
+                  </button>
+                  <details className="try-quiet">
+                    <summary>Try without a wallet</summary>
+                    <p className="fine">Two separate testnet accounts, stored only in this browser.</p>
+                    <div className="action-row">
+                      <button type="button" className="btn btn-gold" data-testid="demo-a" onClick={() => props.onDemo("a")} disabled={session.slot === "a"}>
+                        Demo slip A
+                      </button>
+                      <button type="button" className="btn btn-ghost" data-testid="demo-b" onClick={() => props.onDemo("b")} disabled={session.slot === "b"}>
+                        Demo slip B
+                      </button>
+                    </div>
+                  </details>
+                  {props.fundSteps.length > 0 ? <FundList steps={props.fundSteps} /> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <button type="button" className="btn btn-gold" data-testid="connect-wallet" onClick={props.onWallet} disabled={Boolean(props.busy)}>
+                {props.busy === "Opening wallets" ? "Opening wallets…" : "Connect wallet"}
+              </button>
+              <details className="try-quiet">
+                <summary>Try without a wallet</summary>
+                <div className="action-row">
+                  <button type="button" className="btn btn-gold" data-testid="demo-a" onClick={() => props.onDemo("a")}>
+                    Demo slip A
+                  </button>
+                  <button type="button" className="btn btn-ghost" data-testid="demo-b" onClick={() => props.onDemo("b")}>
+                    Demo slip B
+                  </button>
+                </div>
+              </details>
+            </>
           )}
         </div>
-        {session ? (
-          <div className="balance-strip">
-            <p>
-              {session.mode === "demo" ? `Demo ${session.slot?.toUpperCase()}` : "Wallet"} {shortAddress(session.address)} · {funded} · {usdc}
-            </p>
-            <button type="button" className="btn btn-ghost" onClick={props.onWallet} disabled={session.mode === "wallet" || Boolean(props.busy)}>
-              Varial and other wallets
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={props.onFund} disabled={Boolean(props.busy)}>
-              Friendbot
-            </button>
-            <button type="button" className="btn btn-mint" onClick={props.onUsdc} disabled={Boolean(props.busy) || !balances?.funded}>
-              USDC trustline and swap
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={props.onDisconnect}>
-              Disconnect
-            </button>
-            {session.mode === "demo" ? <p className="fine">Demo keys stay in this browser. They can spend testnet tokens only.</p> : null}
-          </div>
-        ) : open ? (
-          <div className="balance-strip">
-            <p>Slip A and slip B are two separate testnet accounts, kept in this browser. Or connect a wallet you already use.</p>
-            <button type="button" className="btn btn-ghost" onClick={props.onWallet} disabled={Boolean(props.busy)}>
-              Varial and other wallets
-            </button>
-          </div>
-        ) : null}
       </div>
     </header>
+  );
+}
+
+function FundList({ steps }: { steps: FundStep[] }) {
+  return (
+    <ol className="fund-steps" aria-label="Test fund progress">
+      {steps.map((step) => (
+        <li key={step.id} data-state={step.state}>
+          {step.label}
+          <span>{step.state === "done" ? "done" : step.state === "run" ? "working" : step.state === "fail" ? "failed" : "waiting"}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

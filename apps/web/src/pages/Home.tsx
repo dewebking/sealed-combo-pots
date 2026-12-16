@@ -35,7 +35,12 @@ export function HomePage() {
             No contract id is configured yet.
           </p>
         ) : null}
-        {loading ? <p role="status">Loading pots…</p> : null}
+        {loading ? (
+          <div className="pot-grid" role="status" aria-label="Loading pots">
+            <div className="skeleton" />
+            <div className="skeleton" />
+          </div>
+        ) : null}
         {error ? (
           <p className="callout callout-bad" role="alert">
             {error}

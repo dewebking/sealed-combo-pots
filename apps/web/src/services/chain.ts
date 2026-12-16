@@ -4,7 +4,6 @@ import {
   BASE_FEE,
   Horizon,
   Keypair,
-  Networks,
   Operation,
   TransactionBuilder,
   xdr,
@@ -101,12 +100,16 @@ async function sentHash(tx: { isReadCall: boolean; signAndSend: () => Promise<{ 
   return hash;
 }
 
-export async function listPots(): Promise<ViewPot[]> {
+export async function listPots(limit = 40): Promise<ViewPot[]> {
   const root = bound();
   const info = await root.get_config();
   const count = Number(info.result.pot_count);
-  const ids = Array.from({ length: Math.min(count, 12) }, (_, index) => count - index);
-  return Promise.all(ids.map((id) => loadPot(id)));
+  const ids = Array.from({ length: Math.min(count, limit) }, (_, index) => count - index).filter((id) => id > 0);
+  const pots: ViewPot[] = [];
+  for (let index = 0; index < ids.length; index += 5) {
+    pots.push(...(await Promise.all(ids.slice(index, index + 5).map((id) => loadPot(id)))));
+  }
+  return pots;
 }
 
 export async function loadPot(id: number): Promise<ViewPot> {
@@ -292,6 +295,7 @@ export async function readBalances(address: string): Promise<Balances> {
 }
 
 export async function friendbot(address: string): Promise<string> {
+  if (!config.friendbotUrl) throw new Error("Friendbot is only available on Stellar testnet.");
   const response = await fetch(`${config.friendbotUrl}?addr=${encodeURIComponent(address)}`);
   const text = await response.text();
   if (!response.ok) {
@@ -306,11 +310,24 @@ export async function friendbot(address: string): Promise<string> {
   }
 }
 
+async function loadHorizonAccount(address: string) {
+  let last: unknown;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      return await horizon.loadAccount(address);
+    } catch (cause) {
+      last = cause;
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
+  }
+  throw last instanceof Error ? last : new Error("Horizon does not see this account yet.");
+}
+
 async function submitClassic(session: SessionSigner, operations: xdr.Operation[]): Promise<string> {
-  const account = await horizon.loadAccount(session.address);
+  const account = await loadHorizonAccount(session.address);
   const builder = new TransactionBuilder(account, {
     fee: BASE_FEE,
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: config.networkPassphrase,
   }).setTimeout(180);
   operations.forEach((operation) => builder.addOperation(operation));
   const unsigned = builder.build();
@@ -319,11 +336,31 @@ async function submitClassic(session: SessionSigner, operations: xdr.Operation[]
     return (await horizon.submitTransaction(unsigned)).hash;
   }
   const signed = await session.signTransaction(unsigned.toXDR(), {
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: config.networkPassphrase,
     address: session.address,
   });
-  const tx = TransactionBuilder.fromXDR(signed.signedTxXdr, Networks.TESTNET);
+  const tx = TransactionBuilder.fromXDR(signed.signedTxXdr, config.networkPassphrase);
   return (await horizon.submitTransaction(tx)).hash;
+}
+
+export async function getTestFunds(session: SessionSigner, onStep: (id: "xlm" | "trust" | "swap") => void): Promise<string> {
+  if (!config.friendbotUrl) throw new Error("Test funds are only available on Stellar testnet.");
+  onStep("xlm");
+  const friend = await friendbot(session.address);
+  onStep("trust");
+  const trust = await submitClassic(session, [Operation.changeTrust({ asset: usdc })]);
+  onStep("swap");
+  const swap = await submitClassic(session, [
+    Operation.pathPaymentStrictReceive({
+      sendAsset: Asset.native(),
+      sendMax: "2500",
+      destination: session.address,
+      destAsset: usdc,
+      destAmount: "25",
+    }),
+  ]);
+  const funded = friend ? `Friendbot ${friend}` : "Friendbot already funded this account";
+  return `${funded}. Trustline ${trust}. Swap ${swap}`;
 }
 
 export async function openUsdc(session: SessionSigner): Promise<string> {
@@ -331,10 +368,10 @@ export async function openUsdc(session: SessionSigner): Promise<string> {
   const swap = await submitClassic(session, [
     Operation.pathPaymentStrictReceive({
       sendAsset: Asset.native(),
-      sendMax: "400",
+      sendMax: "2500",
       destination: session.address,
       destAsset: usdc,
-      destAmount: "8",
+      destAmount: "25",
     }),
   ]);
   return `USDC trustline ${trust} and swap ${swap}`;

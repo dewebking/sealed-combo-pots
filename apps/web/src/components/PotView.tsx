@@ -1,6 +1,8 @@
 import { formatToken, picksFromMask } from "@scp/core";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import config from "../config";
+import type { TxState } from "../hooks/usePot";
 import type { ViewEntry, ViewLeg, ViewPot } from "../services/chain";
 import { formatUnix, shortAddress } from "../services/format";
 import type { AuditLeg } from "../services/polymarket";
@@ -75,6 +77,8 @@ export function PotView(props: {
   pending: string;
   notice: string;
   error: string;
+  tx: TxState;
+  onRetry: () => void;
   canJoin: boolean;
   canReveal: boolean;
   canSettle: boolean;
@@ -117,7 +121,13 @@ export function PotView(props: {
           <h1 className="display pot-title">{pot.title}</h1>
           <div className="meta-row">
             <span className={`phase-pill phase-${pot.phase.toLowerCase()}`}>{phaseLabel(pot.phase)}</span>
-            <span className="chip-stat">@{pot.handle || "anonymous"}</span>
+            {pot.handle ? (
+              <Link className="chip-stat" to={`/c/${pot.handle}`}>
+                @{pot.handle}
+              </Link>
+            ) : (
+              <span className="chip-stat">@anonymous</span>
+            )}
             <span className="chip-stat">
               {pot.stakeLabel} {config.token.code} stake
             </span>
@@ -178,7 +188,7 @@ export function PotView(props: {
                     {challenge ? ` · ${challenge}` : ""}
                   </p>
                   {props.canChallenge && leg.reported && !leg.challenged ? (
-                    <button type="button" className="btn btn-ghost" onClick={() => props.onChallenge(index)} disabled={Boolean(props.pending)}>
+                    <button type="button" className="btn btn-ghost" data-testid="challenge" onClick={() => props.onChallenge(index)} disabled={Boolean(props.pending)}>
                       Challenge this leg
                     </button>
                   ) : null}
@@ -216,6 +226,18 @@ export function PotView(props: {
         </div>
       </section>
 
+      {props.tx.phase !== "idle" ? (
+        <p className={`tx-banner is-${props.tx.phase}`} role="status">
+          <strong>{props.tx.phase === "pending" ? "Pending" : props.tx.phase === "confirmed" ? "Confirmed" : "Failed"}</strong> {props.tx.label}
+          {props.tx.detail ? ` · ${props.tx.detail}` : ""}
+          {props.tx.phase === "failed" ? (
+            <button type="button" className="btn btn-ghost" onClick={props.onRetry}>
+              Retry
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+
       {props.canJoin ? (
         <section className="panel" aria-labelledby="join-heading">
           <h2 id="join-heading">Seal a slip</h2>
@@ -240,7 +262,7 @@ export function PotView(props: {
             })}
           </div>
           <div className="action-row">
-            <button type="button" className="btn btn-wax" onClick={props.onJoin} disabled={Boolean(props.pending)}>
+            <button type="button" className="btn btn-wax" data-testid="join" onClick={props.onJoin} disabled={Boolean(props.pending)}>
               Deposit {pot.stakeLabel} {config.token.code} and seal
             </button>
           </div>
@@ -259,7 +281,7 @@ export function PotView(props: {
             Salt hex
             <input className="mono-input" value={props.saltHex} spellCheck={false} autoComplete="off" onChange={(event) => props.onSalt(event.target.value)} />
           </label>
-          <button type="button" className="btn btn-mint" onClick={props.onReveal} disabled={Boolean(props.pending)}>
+          <button type="button" className="btn btn-mint" data-testid="reveal" onClick={props.onReveal} disabled={Boolean(props.pending)}>
             Reveal
           </button>
         </section>
@@ -274,22 +296,22 @@ export function PotView(props: {
           <h2>Your move</h2>
           <div className="action-row">
             {props.canSettle ? (
-              <button type="button" className="btn btn-gold" onClick={props.onSettle} disabled={Boolean(props.pending)}>
+              <button type="button" className="btn btn-gold" data-testid="post-outcomes" onClick={props.onSettle} disabled={Boolean(props.pending)}>
                 Post Polymarket outcomes
               </button>
             ) : null}
             {props.canFinalize ? (
-              <button type="button" className="btn btn-wax" onClick={props.onFinalize} disabled={Boolean(props.pending)}>
+              <button type="button" className="btn btn-wax" data-testid="finalize" onClick={props.onFinalize} disabled={Boolean(props.pending)}>
                 Finalize
               </button>
             ) : null}
             {props.canVoid ? (
-              <button type="button" className="btn btn-ghost" onClick={props.onVoid} disabled={Boolean(props.pending)}>
+              <button type="button" className="btn btn-ghost" data-testid="void" onClick={props.onVoid} disabled={Boolean(props.pending)}>
                 Void and refund
               </button>
             ) : null}
             {props.canClaim ? (
-              <button type="button" className="btn btn-mint" onClick={props.onClaim} disabled={Boolean(props.pending)}>
+              <button type="button" className="btn btn-mint" data-testid="claim" onClick={props.onClaim} disabled={Boolean(props.pending)}>
                 Claim
               </button>
             ) : null}

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { PotView } from "../components/PotView";
 import { StatusToasts } from "../components/StatusToasts";
@@ -8,6 +8,14 @@ export function PotPage() {
   const params = useParams();
   const potId = Number(params.id);
   const pot = usePot(potId);
+  const [flash, setFlash] = useState("");
+
+  useEffect(() => {
+    const value = sessionStorage.getItem("scp.flash");
+    if (!value) return;
+    sessionStorage.removeItem("scp.flash");
+    setFlash(value);
+  }, [potId]);
 
   useEffect(() => {
     document.title = pot.view ? `${pot.view.title} · Sealed Combo Pots` : "Pot · Sealed Combo Pots";
@@ -44,8 +52,10 @@ export function PotPage() {
         seal={pot.seal}
         revealedPicks={pot.revealedPicks}
         pending={pot.pending}
-        notice={pot.notice}
+        notice={pot.notice || flash}
         error={pot.error}
+        tx={pot.tx}
+        onRetry={pot.retry}
         canJoin={pot.canJoin}
         canReveal={pot.canReveal}
         canSettle={pot.canSettle}

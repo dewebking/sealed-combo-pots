@@ -33,7 +33,7 @@ export function MarketSearch(props: {
       >
         <label className="field">
           Search Polymarket
-          <input value={props.query} onChange={(event) => props.onQuery(event.target.value)} placeholder="Election, rates, Oscars" />
+          <input data-testid="market-search" value={props.query} onChange={(event) => props.onQuery(event.target.value)} placeholder="Election, rates, Oscars" />
         </label>
         <label className="check">
           <input type="checkbox" checked={props.includeResolved} onChange={(event) => props.onIncludeResolved(event.target.checked)} />
