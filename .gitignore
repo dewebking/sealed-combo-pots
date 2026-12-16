@@ -1,0 +1,15 @@
+/target
+**/target
+node_modules
+dist
+.vercel
+.env
+.env.local
+.env.*.local
+data/audit
+*.wasm
+.DS_Store
+coverage
+.stellar
+playwright-report
+test-results

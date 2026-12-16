@@ -1,0 +1,17 @@
+[package]
+name = "sealed-combo-pots"
+version = "0.1.0"
+edition = "2021"
+publish = false
+rust-version = "1.91.0"
+description = "Sealed combo pots: commit-reveal parlays escrowed in a SEP-41 token on Soroban."
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "30.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
