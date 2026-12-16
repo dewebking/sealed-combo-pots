@@ -44,7 +44,7 @@ Hooks (`apps/web/src/hooks/`):
 
 Components (`apps/web/src/components/`) are props in, events out: `WalletBar`, `PotCard`, `VerifyLinks`, `MarketSearch`, `CreatePotForm`, `PotView`. Pages in `apps/web/src/pages/` only connect a hook to those components.
 
-`config.ts` reads `config/testnet.json`. That file is public.
+`config.ts` reads `VITE_NETWORK` (`testnet` by default, or `mainnet`) from `packages/core` and, on testnet, the public contract id in `config/testnet.json`. The resolver uses the same table via `NETWORK`. Mainnet USDC SAC and contract id stay empty until an audited deploy. The app is mainnet-ready after that audit.
 
 ## Resolver
 
@@ -61,3 +61,23 @@ Share HTML is `/share/:id` (rewritten to `/api/share/:id` on Vercel). The PNG is
 `scripts/deploy-testnet.sh` generates identities under `.stellar/` (gitignored), Friendbot-funds them, buys Circle testnet USDC, deploys, and plays the pot. It rewrites `config/testnet.json` and `.env`. Do not commit `.env` or `.stellar/`.
 
 The recorded pot uses Polymarket markets that were already resolved. Say that wherever the demo is described.
+
+## Design and motion
+
+Restyle `apps/web/src/styles.css` and the components. Do not put fetches or transaction code in them. Pages still only connect a hook to those components.
+
+The visual system is dark and warm: near-black ink, wax orange, marigold, and mint. Fraunces (variable) carries the headlines, Outfit the UI, IBM Plex Mono the hashes. Focus uses `:focus-visible` in mint. Body text stays on the cream and gold tones so it clears the dark background.
+
+Framer Motion drives the landing parallax, the pinned walkthrough, the envelope, and press states. CSS owns the pot liquid, the grain, and the reduced-motion fallback. `prefers-reduced-motion: reduce` stops loops, parallax, and the pinned column. Under 860px the walkthrough stacks for the same reason: a tall sticky scene fights a phone browser.
+
+`LandingStory` and `ConfettiBurst` are loaded with `React.lazy`. The share-card PNG uses `loading="lazy"`. Animations stay on transform and opacity.
+
+What the screens do:
+
+- The landing pot fill follows scroll progress. Wide screens pin it beside the five steps. The stamp and the envelope there are practice only.
+- Joining a pot plays the envelope while the hook's `pending` string is `Sealing slip`, then pops the wax when the notice arrives. Reveal opens the same envelope.
+- A claim whose notice starts with `Claimed` and whose settlement is `Winners` plays one canvas burst. Reduced motion skips it.
+- `StatusToasts` reads `pending`, `notice`, and `error`. Any 64-character hex becomes a link to `https://stellar.expert/explorer/testnet/tx/…`.
+- The creator page shows the ticket being built. `SharePreview` is the X card. It names the questions and says the picks are sealed.
+
+`usePot` formats a claim as an amount plus the transaction hash, and says when the resolver posted or had nothing new to post. `useWallet` keeps a `notice` for Friendbot and the USDC swap so those toasts can carry explorer links too. Do not move chain calls into the components to extend that.

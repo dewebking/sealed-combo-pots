@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DEMO_HANDLE, parseToken } from "@scp/core";
 import config from "../config";
+import { friendlyError } from "../services/errors";
 import { createPot } from "../services/chain";
 import { searchMarkets, type MarketCard } from "../services/polymarket";
 import { buildSchedule } from "../services/schedule";
@@ -39,13 +40,13 @@ export function useCreatePot() {
     try {
       setMarkets(await searchMarkets(query, includeResolved));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Search failed");
+      setError(friendlyError(cause));
     }
   }
 
   async function submit() {
     if (!wallet.session) {
-      setError("Connect a demo slip or a wallet first.");
+      setError("Connect a wallet first.");
       return;
     }
     if (!resolver) {
@@ -75,9 +76,10 @@ export function useCreatePot() {
         resolveTimeout: schedule.timeout,
         challengeWindow: schedule.challenge,
       });
+      sessionStorage.setItem("scp.flash", `Pot ${created.potId} is live. ${created.hash}`);
       navigate(`/pot/${created.potId}`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Create failed");
+      setError(friendlyError(cause));
     } finally {
       setBusy(false);
     }

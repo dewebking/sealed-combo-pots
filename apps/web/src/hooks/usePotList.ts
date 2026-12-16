@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { deployed } from "../config";
+import { friendlyError } from "../services/errors";
 import { listPots, type ViewPot } from "../services/chain";
 
 export function usePotList() {
@@ -9,9 +10,9 @@ export function usePotList() {
 
   useEffect(() => {
     if (!deployed) return;
-    listPots()
+    listPots(80)
       .then(setPots)
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not read pots"))
+      .catch((cause: unknown) => setError(friendlyError(cause)))
       .finally(() => setLoading(false));
   }, []);
 

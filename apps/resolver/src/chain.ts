@@ -4,31 +4,42 @@ import { Buffer } from "node:buffer";
 import { Keypair } from "@stellar/stellar-sdk";
 import { KeypairSigner } from "@stellar/stellar-sdk/contract";
 import { Client, type Outcome } from "@scp/bindings";
-import { NETWORK_PASSPHRASE, RPC_URL, bytesToHex, hexToBytes } from "@scp/core";
+import { bytesToHex, hexToBytes, networkProfile } from "@scp/core";
 
 export interface DeployedConfig {
+  network: string;
   contractId: string;
   rpcUrl: string;
+  horizonUrl: string;
+  explorer: string;
   networkPassphrase: string;
-  token: { code: string; sac: string; decimals: number };
+  token: { code: string; issuer: string; sac: string; decimals: number };
   platformResolver: string;
   demoPotId: number | null;
 }
 
 export function deployedConfig(): DeployedConfig {
-  const path = ["config/testnet.json", resolve(process.cwd(), "config/testnet.json")].find((item) =>
-    existsSync(item),
-  );
-  const file = path
-    ? (JSON.parse(readFileSync(path, "utf8")) as Partial<DeployedConfig>)
-    : {};
+  const profile = networkProfile(process.env.NETWORK ?? process.env.VITE_NETWORK);
+  const path =
+    profile.name === "testnet"
+      ? ["config/testnet.json", resolve(process.cwd(), "config/testnet.json")].find((item) => existsSync(item))
+      : undefined;
+  const file = path ? (JSON.parse(readFileSync(path, "utf8")) as Partial<DeployedConfig> & { token?: DeployedConfig["token"] }) : {};
   return {
+    network: profile.name,
     contractId: process.env.CONTRACT_ID || file.contractId || "",
-    rpcUrl: process.env.RPC_URL || file.rpcUrl || RPC_URL,
-    networkPassphrase: file.networkPassphrase || NETWORK_PASSPHRASE,
-    token: file.token ?? { code: "USDC", sac: "", decimals: 7 },
-    platformResolver: file.platformResolver || "",
-    demoPotId: file.demoPotId ?? null,
+    rpcUrl: process.env.RPC_URL || profile.rpcUrl,
+    horizonUrl: process.env.HORIZON_URL || profile.horizonUrl,
+    explorer: profile.explorer,
+    networkPassphrase: process.env.NETWORK_PASSPHRASE || profile.passphrase,
+    token: {
+      code: profile.usdc.code,
+      issuer: file.token?.issuer || profile.usdc.issuer,
+      sac: file.token?.sac || profile.usdc.sac,
+      decimals: profile.usdc.decimals,
+    },
+    platformResolver: profile.name === "testnet" ? file.platformResolver || "" : "",
+    demoPotId: profile.name === "testnet" ? file.demoPotId ?? null : null,
   };
 }
 

@@ -1,14 +1,48 @@
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { PotView } from "../components/PotView";
+import { StatusToasts } from "../components/StatusToasts";
 import { usePot } from "../hooks/usePot";
 
 export function PotPage() {
   const params = useParams();
   const potId = Number(params.id);
   const pot = usePot(potId);
-  if (!pot.view) return <main>{pot.error || "Loading pot…"}</main>;
+  const [flash, setFlash] = useState("");
+
+  useEffect(() => {
+    const value = sessionStorage.getItem("scp.flash");
+    if (!value) return;
+    sessionStorage.removeItem("scp.flash");
+    setFlash(value);
+  }, [potId]);
+
+  useEffect(() => {
+    document.title = pot.view ? `${pot.view.title} · Sealed Combo Pots` : "Pot · Sealed Combo Pots";
+  }, [pot.view]);
+
+  if (!Number.isFinite(potId) || potId <= 0) {
+    return (
+      <main id="main" tabIndex={-1} className="wrap creator">
+        <p className="callout callout-bad" role="alert">
+          That pot id is not a number.
+        </p>
+      </main>
+    );
+  }
+
+  if (!pot.view) {
+    return (
+      <main id="main" tabIndex={-1} className="wrap creator">
+        <p className="display pot-title">{pot.error ? "This pot did not load." : "Opening the pot"}</p>
+        <p role="status">{pot.error || "Reading the contract…"}</p>
+        <StatusToasts error={pot.error} />
+      </main>
+    );
+  }
+
   return (
-    <main>
+    <main id="main" tabIndex={-1} className="wrap">
       <PotView
         pot={pot.view}
         entries={pot.entries}
@@ -18,8 +52,10 @@ export function PotPage() {
         seal={pot.seal}
         revealedPicks={pot.revealedPicks}
         pending={pot.pending}
-        notice={pot.notice}
+        notice={pot.notice || flash}
         error={pot.error}
+        tx={pot.tx}
+        onRetry={pot.retry}
         canJoin={pot.canJoin}
         canReveal={pot.canReveal}
         canSettle={pot.canSettle}

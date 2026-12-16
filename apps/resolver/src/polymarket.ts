@@ -87,7 +87,7 @@ export async function searchMarkets(query: string, includeResolved: boolean): Pr
     return dedupe(cards);
   }
   const payload = await getJson<{ markets?: GammaMarket[] }>(
-    `${GAMMA}/markets/keyset?closed=${includeResolved ? "true" : "false"}&limit=30&order=volume_num&ascending=false`,
+    `${GAMMA}/markets/keyset?closed=${includeResolved ? "true" : "false"}&limit=30`,
   );
   return dedupe(
     (payload.markets ?? [])

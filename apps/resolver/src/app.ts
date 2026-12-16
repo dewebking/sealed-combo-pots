@@ -270,4 +270,94 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function cardHtml(input: { title: string; detail: string; image: string; appUrl: string }): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>${escapeHtml(input.title)}</title>
+  <meta name="description" content="${escapeHtml(input.detail)}"/>
+  <meta property="og:title" content="${escapeHtml(input.title)}"/>
+  <meta property="og:description" content="${escapeHtml(input.detail)} This card does not reveal picks."/>
+  <meta property="og:image" content="${input.image}"/>
+  <meta property="og:url" content="${input.appUrl}"/>
+  <meta property="og:type" content="website"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="${escapeHtml(input.title)}"/>
+  <meta name="twitter:description" content="${escapeHtml(input.detail)}"/>
+  <meta name="twitter:image" content="${input.image}"/>
+  <link rel="canonical" href="${input.appUrl}"/>
+</head>
+<body style="margin:0;background:#100e0c;color:#f6efe4;font-family:Georgia,serif;display:grid;place-items:center;min-height:100vh">
+  <main style="max-width:640px;padding:32px">
+    <p style="letter-spacing:.2em;color:#ffc857">SEALED COMBO</p>
+    <h1>${escapeHtml(input.title)}</h1>
+    <p>${escapeHtml(input.detail)}</p>
+    <p><a style="color:#6fffe1" href="${input.appUrl}">Open in the app</a></p>
+    <img alt="Share card with picks still sealed" src="${input.image}" style="width:100%;border-radius:12px"/>
+  </main>
+</body>
+</html>`;
+}
+
+app.get("/api/meta/pot/:id", async (c) => {
+  const id = c.req.param("id");
+  const origin = requestOrigin(c.req.header("x-forwarded-proto"), c.req.header("x-forwarded-host") ?? c.req.header("host"), c.req.url);
+  let title = `Sealed combo pot ${id}`;
+  let detail = "Picks stay sealed until the reveal window.";
+  try {
+    const pot = await readPot(BigInt(id));
+    title = pot.title;
+    detail = `@${pot.handle.replace(/^@/, "")} · ${pot.entrant_count} slips · picks sealed`;
+  } catch {
+    detail = "Pot not found on the configured contract.";
+  }
+  return c.html(cardHtml({ title, detail, image: `${origin}/api/og/${id}.png`, appUrl: `${origin}/pot/${id}` }));
+});
+
+app.get("/api/meta/c/:handle", async (c) => {
+  const handle = c.req.param("handle").replace(/^@/, "");
+  const origin = requestOrigin(c.req.header("x-forwarded-proto"), c.req.header("x-forwarded-host") ?? c.req.header("host"), c.req.url);
+  let detail = `Pots opened by @${handle}.`;
+  try {
+    const info = await readConfig();
+    const count = Number(info.pot_count);
+    const titles: string[] = [];
+    for (let id = count; id >= 1 && id > count - 40 && titles.length < 4; id -= 1) {
+      const pot = await readPot(BigInt(id));
+      if (pot.handle.replace(/^@/, "").toLowerCase() === handle.toLowerCase()) titles.push(pot.title);
+    }
+    if (titles.length > 0) detail = titles.join(" · ");
+  } catch {
+    detail = "Creator pots could not be read.";
+  }
+  return c.html(
+    cardHtml({
+      title: `@${handle}`,
+      detail,
+      image: `${origin}/api/og/creator/${encodeURIComponent(handle)}`,
+      appUrl: `${origin}/c/${encodeURIComponent(handle)}`,
+    }),
+  );
+});
+
+app.get("/api/og/creator/:handle", (c) => {
+  const handle = c.req.param("handle").replace(/^@/, "");
+  const png = renderTicketPng({
+    potId: handle,
+    title: `@${handle}`,
+    handle,
+    stake: "—",
+    asset: deployedConfig().token.code,
+    phase: "Creator",
+    entrants: 0,
+    legs: [{ question: "Picks stay sealed on every pot" }],
+    joinDeadline: "",
+    revealDeadline: "",
+  });
+  return new Response(new Uint8Array(png), {
+    headers: { "content-type": "image/png", "cache-control": "public, max-age=60" },
+  });
+});
+
 export { app };

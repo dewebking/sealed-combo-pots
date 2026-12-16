@@ -1,11 +1,15 @@
-export const NETWORK_PASSPHRASE = "Test SDF Network ; September 2015";
-export const RPC_URL = "https://soroban-testnet.stellar.org";
-export const HORIZON_URL = "https://horizon-testnet.stellar.org";
-export const FRIENDBOT_URL = "https://friendbot.stellar.org";
-export const USDC_CODE = "USDC";
-export const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
-export const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-export const USDC_DECIMALS = 7;
+import { NETWORKS } from "./network.ts";
+
+const testnet = NETWORKS.testnet;
+
+export const NETWORK_PASSPHRASE = testnet.passphrase;
+export const RPC_URL = testnet.rpcUrl;
+export const HORIZON_URL = testnet.horizonUrl;
+export const FRIENDBOT_URL = testnet.friendbotUrl ?? "";
+export const USDC_CODE = testnet.usdc.code;
+export const USDC_ISSUER = testnet.usdc.issuer;
+export const USDC_SAC = testnet.usdc.sac;
+export const USDC_DECIMALS = testnet.usdc.decimals;
 export const DEMO_HANDLE = "enochthegr8te";
 
 export const DEMO_MARKETS = [

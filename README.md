@@ -1,6 +1,8 @@
 # Sealed Combo Pots
 
-Friends, or a creator and their people, play a combo of Polymarket questions with escrowed testnet USDC. Each player stakes the same amount and submits only a hash of their picks. After the join window they reveal. Everyone who got every live leg right splits the pot on Stellar.
+Friends, or a creator and their people, play a combo of Polymarket questions with escrowed USDC. Each player stakes the same amount and submits only a hash of their picks. After the join window they reveal. Everyone who got every live leg right splits the pot on Stellar.
+
+The public deployment is Stellar testnet. One setting, `VITE_NETWORK=testnet|mainnet` (resolver: `NETWORK`), selects the passphrase, RPC, Horizon, USDC issuer, and explorer. Testnet is the default. Mainnet values are placeholders until an audited deploy, so this build is mainnet-ready after an audit. Friendbot and “Get test funds” exist only on testnet. A small Testnet pill in the header is the only network banner.
 
 The demo creator handle is `@enochthegr8te`.
 
@@ -54,6 +56,34 @@ Pots 1 and 2 on the same contract are empty setup pots from bringing the script 
 
 Public keys, the wasm hash, and these transactions are in [`config/testnet.json`](config/testnet.json). The source snapshots hashed on-chain are in [`config/demo-audit.json`](config/demo-audit.json).
 
+## Browser sprint on testnet
+
+Pots 4 and 5 were played in the browser against the same contract, using the Testnet sprint window. Both legs were already resolved on Polymarket (Trump 2024 Yes, Harris 2024 No). Slip A picked Yes/No and won. Slip B picked No/Yes. A second pot was joined and left unreported until `resolve_timeout`, then voided and refunded.
+
+| Step | Transaction |
+| --- | --- |
+| Slip A Friendbot | [`de4fdf011dc287b82ae81d241c32dbcebed5d6922355e3d4dd66bd7939d4cf48`](https://stellar.expert/explorer/testnet/tx/de4fdf011dc287b82ae81d241c32dbcebed5d6922355e3d4dd66bd7939d4cf48) |
+| Slip A USDC trustline | [`af8f823a5d19e0b480f63e2ee13f07351eb933655a3ccd7b04a38d2f2718f07b`](https://stellar.expert/explorer/testnet/tx/af8f823a5d19e0b480f63e2ee13f07351eb933655a3ccd7b04a38d2f2718f07b) |
+| Slip A USDC swap | [`65a27e843c5459879c61cbd2f91dbfe7b4900155aae2e276cebd72cad6b007fc`](https://stellar.expert/explorer/testnet/tx/65a27e843c5459879c61cbd2f91dbfe7b4900155aae2e276cebd72cad6b007fc) |
+| Slip B Friendbot | [`298e43177409b8827f70734cea4a64d9e1bc99633b685bf0212145d6033fc3ba`](https://stellar.expert/explorer/testnet/tx/298e43177409b8827f70734cea4a64d9e1bc99633b685bf0212145d6033fc3ba) |
+| Slip B USDC trustline | [`963bf75dc690f6ab62474ec00f356c9e2ec70f127a4054a87618ffc3beef5dc8`](https://stellar.expert/explorer/testnet/tx/963bf75dc690f6ab62474ec00f356c9e2ec70f127a4054a87618ffc3beef5dc8) |
+| Slip B USDC swap | [`c2d2209d54620872079238afcbb4a2f7e82a315b52d3e6fb5aeb73a9d934883f`](https://stellar.expert/explorer/testnet/tx/c2d2209d54620872079238afcbb4a2f7e82a315b52d3e6fb5aeb73a9d934883f) |
+| Pot 4 create (timeout path) | [`ac103746a7a297a6adbd46b372331289cd9d9a452c66b1d0515f070b45b89984`](https://stellar.expert/explorer/testnet/tx/ac103746a7a297a6adbd46b372331289cd9d9a452c66b1d0515f070b45b89984) |
+| Pot 4 join | [`5f47859dc5dead3f06a4db790550caf0ad69ce699b12a51b862a8f63c8648688`](https://stellar.expert/explorer/testnet/tx/5f47859dc5dead3f06a4db790550caf0ad69ce699b12a51b862a8f63c8648688) |
+| Pot 5 create | [`366e3336f65dec7b3e13ea1556773cfabe0cf098bf262da4b254020db6b502ec`](https://stellar.expert/explorer/testnet/tx/366e3336f65dec7b3e13ea1556773cfabe0cf098bf262da4b254020db6b502ec) |
+| Pot 5 join A (Yes/No) | [`fbabe39646843bdf4c2d4d6464f7913b7d6ed1bcf61a9fb9093a52bdde27dcc8`](https://stellar.expert/explorer/testnet/tx/fbabe39646843bdf4c2d4d6464f7913b7d6ed1bcf61a9fb9093a52bdde27dcc8) |
+| Pot 5 join B (No/Yes) | [`db362933e4525605b2322862455d2245e1e44b7f3f11a7c0618583decb2abf36`](https://stellar.expert/explorer/testnet/tx/db362933e4525605b2322862455d2245e1e44b7f3f11a7c0618583decb2abf36) |
+| Pot 5 reveal B | [`267266bf445bc4c8d26a5fee255d544a591c0afb64d011b227c043f4e7dc5e6a`](https://stellar.expert/explorer/testnet/tx/267266bf445bc4c8d26a5fee255d544a591c0afb64d011b227c043f4e7dc5e6a) |
+| Pot 5 reveal A | [`c4f74f3650ffc70ca6c69587a169cd18af4024b149a6f7c9a7c76d415bdcc222`](https://stellar.expert/explorer/testnet/tx/c4f74f3650ffc70ca6c69587a169cd18af4024b149a6f7c9a7c76d415bdcc222) |
+| Report leg | [`182e8ab1320541b57f1176cd5b8451ca26d5ab61afe6b960de88663e8e603022`](https://stellar.expert/explorer/testnet/tx/182e8ab1320541b57f1176cd5b8451ca26d5ab61afe6b960de88663e8e603022) |
+| Report other leg | [`179c7d7eb4d18b27aa6215557aca307e13b80d445b157b524f12a8c62c1c86c7`](https://stellar.expert/explorer/testnet/tx/179c7d7eb4d18b27aa6215557aca307e13b80d445b157b524f12a8c62c1c86c7) |
+| Challenge | [`44010d8562052729822c8199278f7083e6989511fd819189fd6ed0ea0cd5d49f`](https://stellar.expert/explorer/testnet/tx/44010d8562052729822c8199278f7083e6989511fd819189fd6ed0ea0cd5d49f) |
+| Reconfirm | [`041dcd3ae47353f2304d71f06d4f53c17790c213c2ad2c537dd11c9d57077292`](https://stellar.expert/explorer/testnet/tx/041dcd3ae47353f2304d71f06d4f53c17790c213c2ad2c537dd11c9d57077292) |
+| Finalize | [`c2be61165925af14220d4e17db2a95d10bf6e6424d886365dbf014541c8b80bc`](https://stellar.expert/explorer/testnet/tx/c2be61165925af14220d4e17db2a95d10bf6e6424d886365dbf014541c8b80bc) |
+| Claim 4 USDC | [`73bb84cae1a8006b81fc0a860b60073885a3e1eddd4b437f05fb229cbea00447`](https://stellar.expert/explorer/testnet/tx/73bb84cae1a8006b81fc0a860b60073885a3e1eddd4b437f05fb229cbea00447) |
+| Pot 4 void | [`179941a623a38a136e81b09e14a3ffbe98003de2901d53a0252cf4bd170f3b26`](https://stellar.expert/explorer/testnet/tx/179941a623a38a136e81b09e14a3ffbe98003de2901d53a0252cf4bd170f3b26) |
+| Pot 4 refund 2 USDC | [`460a1e2a759fe692b52245dd3188347b0f57d0f5b0c4eac45154d0176ab958c0`](https://stellar.expert/explorer/testnet/tx/460a1e2a759fe692b52245dd3188347b0f57d0f5b0c4eac45154d0176ab958c0) |
+
 ## How to run
 
 Requirements: Node 22, npm. No API keys. The contract is already on testnet.
@@ -64,6 +94,26 @@ npm run demo
 ```
 
 Open http://localhost:5173. That one command starts the resolver on port 8787 and the web app on port 5173. The app proxies `/api` and `/share` to the resolver.
+
+## The interface
+
+The app is dark and warm: ink, wax orange, marigold, and mint, with Fraunces headlines. The landing page scrolls through the five beats of a sealed combo. On a wide screen the escrow pot stays pinned and fills as the steps change. On a phone, and whenever the visitor prefers reduced motion, those steps stack instead of pinning.
+
+![Landing hero](docs/design/landing.png)
+
+![Pinned walkthrough](docs/design/story.png)
+
+![Practice seal](docs/design/seal.png)
+
+Stamp the seal on that page is a practice animation. It does not send a transaction. A real join plays the same envelope, then a toast links the Soroban transaction on Stellar Expert. A winning claim throws a short burst. The creator page keeps a live ticket next to the market search, and each pot has an X card preview that lists the questions and never the picks.
+
+![Creator challenge](docs/design/create.png)
+
+![Settled pot](docs/design/pot.png)
+
+![Phone](docs/design/phone.png)
+
+![Phone pot](docs/design/pot-phone.png)
 
 Use **Demo slip A** and **Demo slip B** if you do not have a wallet. Each is a testnet key kept in this browser. **Friendbot** funds XLM. **USDC trustline and swap** opens a trustline to Circle's testnet issuer and buys about 8 USDC with XLM on the testnet DEX. You can also connect Varial (formerly Freighter) and the other wallets in Stellar Wallets Kit.
 
@@ -135,12 +185,12 @@ Polymarket is the source of the questions. It is not a sealed combo, and the sta
 - Losing the salt, or the browser that stored it, forfeits the stake. Download is not built into the minimal UI; the salt is in `localStorage` under `scp.seal.<pot>.<address>`.
 - The platform resolver is one key. A dishonest resolver who answers challenges can settle a lie. Silence is what the contract can punish.
 - Pots 1 and 2 on the deployed contract are empty.
-- The web UI is functional and deliberately plain. Presentation is isolated in `apps/web/src/components` and `styles.css` so a design pass can restyle it without touching hooks. See [AGENTS.md](AGENTS.md).
+- Presentation lives in `apps/web/src/components` and `styles.css`. Hooks and services still own wallet, contract, and Polymarket calls. See the design notes in [AGENTS.md](AGENTS.md).
 - Share-card PNGs are rendered by the resolver. They list the questions and say the picks are sealed. They never include picks or salts.
 
 ## Deploy on Vercel
 
-The repo root `vercel.json` builds `apps/web` and routes `/api/*` plus `/share/:id` to the Hono app. Do not put secrets in `VITE_` variables. The browser reads the public contract id from `config/testnet.json`, which is bundled at build time.
+The repo root `vercel.json` builds `apps/web` and routes `/api/*` plus `/share/:id` to the Hono app. `middleware.ts` sends crawler requests for `/pot/:id` and `/c/:handle` to the meta HTML so X can read a title and image without running JavaScript. Humans stay on the SPA. Do not put secrets in `VITE_` variables. The browser reads `VITE_NETWORK` (default `testnet`) and, on testnet, the public contract id from `config/testnet.json`.
 
 1. Import this repository in Vercel. The project root is the repository root.
 2. Set environment variables on the server: `RESOLVER_SECRET` (the testnet resolver secret, from the operator who ran the demo, never from git), `CONTRACT_ID=CA2UKO4EIMYRZ4YUMGK5QKNBOCF45HQUFVBTIGFQHS5LOS77CJIYJ5AY`, `RPC_URL=https://soroban-testnet.stellar.org`, `HORIZON_URL=https://horizon-testnet.stellar.org`, and `CRON_SECRET` (any long random string).

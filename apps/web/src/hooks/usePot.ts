@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { bytesToHex, commitmentHash, hexToBytes, picksFromMask, randomSalt } from "@scp/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { bytesToHex, commitmentHash, formatToken, hexToBytes, picksFromMask, randomSalt } from "@scp/core";
 import {
   challengeLeg,
   claimPot,
@@ -14,8 +14,25 @@ import {
   type ViewPot,
 } from "../services/chain";
 import { askResolver, fetchAudit, fetchPreview, type AuditLeg } from "../services/polymarket";
+import config from "../config";
+import { friendlyError } from "../services/errors";
 import { loadSeal, saveSeal } from "../services/seals";
 import { useWallet } from "./useWallet";
+
+export interface TxState {
+  phase: "idle" | "pending" | "confirmed" | "failed";
+  label: string;
+  detail: string;
+}
+
+const idleTx: TxState = { phase: "idle", label: "", detail: "" };
+
+function describeTx(result: string): string {
+  if (/^[a-f0-9]{64}$/i.test(result)) return `Confirmed ${result}`;
+  if (result === "resolver") return "The resolver posted the Polymarket outcomes.";
+  if (result === "no-change") return "Those legs were already posted.";
+  return result || "Done";
+}
 
 export function usePot(potId: number) {
   const wallet = useWallet();
@@ -27,6 +44,8 @@ export function usePot(potId: number) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState("");
+  const [tx, setTx] = useState<TxState>(idleTx);
+  const retryRef = useRef<(() => Promise<void>) | null>(null);
 
   const reload = useCallback(async () => {
     const [nextPot, nextEntries] = await Promise.all([loadPot(potId), loadEntries(potId)]);
@@ -42,7 +61,7 @@ export function usePot(potId: number) {
 
   useEffect(() => {
     if (!Number.isFinite(potId) || potId <= 0) return;
-    reload().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Could not load pot"));
+    reload().catch((cause: unknown) => setError(friendlyError(cause)));
     const timer = window.setInterval(() => {
       reload().catch(() => undefined);
     }, 8000);
@@ -59,19 +78,28 @@ export function usePot(potId: number) {
   }
 
   async function run(label: string, action: () => Promise<string>) {
+    const again = () => run(label, action);
+    retryRef.current = again;
     if (!wallet.session) {
-      setError("Connect a demo slip or a wallet first.");
+      const message = "Connect a wallet first.";
+      setError(message);
+      setTx({ phase: "failed", label, detail: message });
       return;
     }
     setPending(label);
     setError("");
     setNotice("");
+    setTx({ phase: "pending", label, detail: "Waiting for the network." });
     try {
       const hash = await action();
-      setNotice(hash ? `Confirmed ${hash}` : "Done");
+      const detail = describeTx(hash);
+      setNotice(detail);
+      setTx({ phase: "confirmed", label, detail });
       await reload();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Transaction failed");
+      const message = friendlyError(cause);
+      setError(message);
+      setTx({ phase: "failed", label, detail: message });
     } finally {
       setPending("");
     }
@@ -88,6 +116,8 @@ export function usePot(potId: number) {
     error,
     notice,
     pending,
+    tx,
+    retry: () => void retryRef.current?.(),
     mine,
     seal,
     isResolver: Boolean(view && address && view.resolver === address),
@@ -136,7 +166,7 @@ export function usePot(potId: number) {
           if (preview.decision === "wait" || !preview.auditHash) throw new Error(preview.reason);
           hashes.push(await reportLeg(wallet.session, view.id, index, preview.decision, preview.auditHash));
         }
-        return hashes.at(-1) ?? "no-change";
+        return hashes.join(" ") || "no-change";
       }),
     challenge: (index: number) => run("Challenging", () => challengeLeg(wallet.session!, view!.id, index)),
     finalize: () => run("Finalizing", () => finalizePot(wallet.session!, view!.id)),
@@ -144,8 +174,7 @@ export function usePot(potId: number) {
     claim: () =>
       run("Claiming", async () => {
         const claimed = await claimPot(wallet.session!, view!.id);
-        setNotice(`Claimed ${claimed.amount.toString()} stroops in ${claimed.hash}`);
-        return claimed.hash;
+        return `Claimed ${formatToken(claimed.amount, config.token.decimals)} ${config.token.code} in ${claimed.hash}`;
       }),
   };
 }

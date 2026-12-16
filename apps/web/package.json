@@ -10,10 +10,14 @@
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@scp/bindings": "*",
     "@scp/core": "*",
     "@stellar/stellar-sdk": "17.4.0",
     "buffer": "6.0.3",
+    "framer-motion": "^15.0.3",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-router-dom": "^7.10.1"
