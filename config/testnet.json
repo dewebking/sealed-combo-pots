@@ -1,0 +1,57 @@
+{
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "friendbotUrl": "https://friendbot.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "contractId": "CA2UKO4EIMYRZ4YUMGK5QKNBOCF45HQUFVBTIGFQHS5LOS77CJIYJ5AY",
+  "wasmHash": "f00bada76c418859e6834894ca0ef3362f1462d88614d8837213f600b05e021e",
+  "token": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "sac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "decimals": 7
+  },
+  "platformAdmin": "GDUPFJVHV6Y2QAU3QR7P6RKJXWTW2Z2XEUZCQIKDK4WA7SNDW6DFSI3R",
+  "platformResolver": "GBAGLGPPN2UBJT4K6WYSUFJ3EBUF76TCCDQ3W3JYY3QUHFFQBM5A6EJH",
+  "creator": "GBIDEFEHOMSP2MQK3MTPNXUNCJKLRPEEGRIRIDS7YOVL4IFFQ2JRVZQR",
+  "players": {
+    "alice": "GBGMOSYCLXKLA4AIPYYIWVYEUAD3FVR6GTNVR723WSPHAQL52UKBUF7R",
+    "bob": "GADAQ26DPZI6HJKPKTID4DNCUX5JZVNONMN2JXGDYLJTOHEZ2DQ3QOEK",
+    "carol": "GDWZZNGSHHAUOVUKLPGQSK4DNF6WSD5EHVIGUTEX52DRAHRVPJGPRHMO"
+  },
+  "demoPotId": 3,
+  "demoMarkets": [
+    {
+      "question": "Will Donald Trump win the 2024 US Presidential Election?",
+      "conditionId": "0xdd22472e552920b8438158ea7238bfadfa4f736aa4cee91a6b86c39ead110917",
+      "endDate": "2024-11-05T12:00:00Z",
+      "alreadyResolved": true
+    },
+    {
+      "question": "Will Kamala Harris win the 2024 US Presidential Election?",
+      "conditionId": "0xc6485bb7ea46d7bb89beb9c91e7572ecfc72a6273789496f78bc5e989e4d1638",
+      "endDate": "2024-11-04T12:00:00Z",
+      "alreadyResolved": true
+    }
+  ],
+  "demoNote": "The two Polymarket legs were already resolved before this pot. The commit-reveal flow still ran on testnet; anyone could have looked up the answers. A live pot should close joins before the markets end.",
+  "transactions": {
+    "deploy1": "b0f7f077bd4a314850269fef120980e16cac70de262d12c0bf00b98e07ad4c5a",
+    "deploy2": "ec8db99c48498be49d1e2c728393b7f6f19f1a753d74c3fddfa9c9e3ddf77a12",
+    "createPot": "393f350dda7226c6df4a50706813d4dd6240f050993e043754b5004c25fe3947",
+    "createUnusedPot1": "11c5dd8718ce4f8ce0dcf3ad5c3977952b4717e755b141f0824e8ff0a495254d",
+    "createUnusedPot2": "c0b437c961f7274dd1b3cb109773769921b5cab44695224c8ae6f97d4da39098",
+    "joinAlice": "a76ca41cb0092dd96c7da9af87278802a0d71cf9f3014ab24fcc0a3600452ad3",
+    "joinBob": "75eae7b067c14117463fcd0c084d70ee96973779a54dc311946bf3f79a91632d",
+    "joinCarol": "71b7af8151475e5fb2f22baedae538ad1525de77ab0a9712a6beb0ae2b3d7b69",
+    "revealAlice": "63045c53dc1c7c19120416b19960cd694634814e5623d2bf57cab3cc64bff692",
+    "revealBob": "a7a1e3c02200261fda7920fb8f22be7a42bdacc19c7bbfe3d02454bb6df42114",
+    "reportLeg0": "cebfe82d3bb93d4ad166bda4faaf8f77aaa0ad53ecbcfa151cca5bc9abafcf13",
+    "reportLeg1": "4417655dcfba3726c91203f318a43e94571ead44622c0db638e9f95d9383fa1c",
+    "challengeLeg0": "471dcbc95895153b8e02362a6a38a7ce44eba794a363dfcf274bf21e9d959502",
+    "reconfirmLeg0": "56b16d6af017bbfb4a2e674e835d55789f734d8ea1531e6564d11cf59e3c5018",
+    "finalize": "4e1270dd6e7b75f5ea9b01ec9b03c63ab199dbfc418544e83c72689699fcd766",
+    "claimAlice": "01933221a2f026e611e90aa3b14f8b98328ee3d139c0cae4ddd5168b476adcfe"
+  }
+}
