@@ -12,9 +12,9 @@ import {
   resolverKeypair,
   submitReport,
   tagOf,
-} from "./chain.ts";
-import { marketByCondition, previewCondition, searchMarkets } from "./polymarket.ts";
-import { renderTicketPng } from "./ticket.ts";
+} from "./chain.js";
+import { marketByCondition, previewCondition, searchMarkets } from "./polymarket.js";
+import { renderTicketPng } from "./ticket.js";
 
 const app = new Hono();
 app.use("/api/*", cors());

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { config as loadEnv } from "dotenv";
-import { app } from "./app.ts";
+import { app } from "./app.js";
 
 loadEnv({ path: resolve(process.cwd(), ".env") });
 

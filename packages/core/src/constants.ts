@@ -1,4 +1,4 @@
-import { NETWORKS } from "./network.ts";
+import { NETWORKS } from "./network.js";
 
 const testnet = NETWORKS.testnet;
 

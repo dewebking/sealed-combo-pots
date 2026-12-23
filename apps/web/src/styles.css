@@ -1055,7 +1055,7 @@ a.btn { text-decoration: none; }
   position: absolute;
   right: 0;
   top: calc(100% + 0.45rem);
-  z-index: 30;
+  z-index: 90;
   display: grid;
   gap: 0.55rem;
   min-width: 17rem;
