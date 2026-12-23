@@ -17,6 +17,7 @@ import { askResolver, fetchAudit, fetchPreview, type AuditLeg } from "../service
 import config from "../config";
 import { friendlyError } from "../services/errors";
 import { loadSeal, saveSeal } from "../services/seals";
+import { canClaimPot } from "../services/mine";
 import { useWallet } from "./useWallet";
 
 export interface TxState {
@@ -96,6 +97,7 @@ export function usePot(potId: number) {
       setNotice(detail);
       setTx({ phase: "confirmed", label, detail });
       await reload();
+      await wallet.refresh().catch(() => undefined);
     } catch (cause) {
       const message = friendlyError(cause);
       setError(message);
@@ -127,7 +129,7 @@ export function usePot(potId: number) {
     canChallenge: phase === "Challenge" && Boolean(address),
     canFinalize: phase === "Ready" && Boolean(address),
     canVoid: phase === "Expired" && Boolean(address),
-    canClaim: (phase === "Finalized" || phase === "Voided") && Boolean(address),
+    canClaim: Boolean(view && canClaimPot(view, mine, address)),
     revealedPicks: mine?.revealed && view ? picksFromMask(mine.picks ?? 0, view.legs.length) : null,
     reload,
     join: () =>

@@ -878,8 +878,8 @@ a.btn { text-decoration: none; }
 .toast-stack {
   position: fixed;
   z-index: 80;
-  top: calc(var(--header) + 0.7rem);
-  right: 0.8rem;
+  bottom: 1rem;
+  left: 0.8rem;
   display: grid;
   gap: 0.45rem;
   width: min(24rem, calc(100% - 1.6rem));

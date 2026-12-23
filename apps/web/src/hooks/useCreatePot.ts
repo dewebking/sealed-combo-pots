@@ -77,6 +77,7 @@ export function useCreatePot() {
         challengeWindow: schedule.challenge,
       });
       sessionStorage.setItem("scp.flash", `Pot ${created.potId} is live. ${created.hash}`);
+      await wallet.refresh().catch(() => undefined);
       navigate(`/pot/${created.potId}`);
     } catch (cause) {
       setError(friendlyError(cause));
