@@ -7,7 +7,7 @@ function isCrawler(request: Request): boolean {
   return /bot|facebookexternalhit|twitterbot|slackbot|discordbot|whatsapp|linkedinbot|telegrambot|embedly|quora|pinterest/i.test(agent);
 }
 
-export default function middleware(request: Request): Response | undefined {
+export default async function middleware(request: Request): Promise<Response | undefined> {
   if (!isCrawler(request)) return undefined;
   const url = new URL(request.url);
   url.pathname = `/api/meta${url.pathname}`;

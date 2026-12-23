@@ -82,9 +82,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     void refresh().catch((cause: unknown) => setError(friendlyError(cause)));
   }, [refresh]);
 
-  const connectDemo = useCallback(async (slot: DemoSlot) => {
+  const connectDemo = useCallback(async (slot: DemoSlot, quiet = false) => {
     setError("");
-    setNotice("");
+    if (!quiet) setNotice("");
     setBusy("Opening demo slip");
     try {
       const [{ Keypair }, { demoSigner }] = await Promise.all([
@@ -94,14 +94,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const existing = localStorage.getItem(storageKey(slot));
       const keypair = existing ? Keypair.fromSecret(existing) : Keypair.random();
       if (!existing) localStorage.setItem(storageKey(slot), keypair.secret());
+      sessionStorage.setItem("scp.demo.slot", slot);
       setSession({ mode: "demo", slot, address: keypair.publicKey(), keypair, ...demoSigner(keypair) });
-      setNotice(`Demo slip ${slot.toUpperCase()} is ready. It can spend testnet tokens only.`);
+      if (!quiet) setNotice(`Demo slip ${slot.toUpperCase()} is ready. It can spend testnet tokens only.`);
     } catch (cause) {
       setError(friendlyError(cause));
     } finally {
       setBusy("");
     }
   }, []);
+
+  useEffect(() => {
+    const slot = sessionStorage.getItem("scp.demo.slot");
+    if (slot === "a" || slot === "b") void connectDemo(slot, true);
+  }, [connectDemo]);
 
   const connectWallet = useCallback(async () => {
     setError("");
@@ -133,6 +139,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         });
         return { signedAuthEntry: signed.signedAuthEntry, signerAddress: signed.signerAddress };
       };
+      sessionStorage.removeItem("scp.demo.slot");
       setSession({ mode: "wallet", address, signTransaction, signAuthEntry });
       setNotice("Wallet connected.");
     } catch (cause) {
@@ -144,6 +151,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(() => {
     const mode = session?.mode;
+    sessionStorage.removeItem("scp.demo.slot");
     setSession(null);
     setBalances(null);
     setNotice("Disconnected.");

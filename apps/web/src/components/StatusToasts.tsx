@@ -37,6 +37,12 @@ export function StatusToasts({
     setRoot(document.getElementById("toast-root"));
   }, []);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setHiddenNotice(notice), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   if (!root) return null;
   const showNotice = Boolean(notice) && notice !== hiddenNotice;
   const showError = Boolean(error) && error !== hiddenError;
